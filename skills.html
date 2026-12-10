@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>AI Catcher — скиллы</title>
+<style>
+  :root {
+    --paper: #ffffff; --ink: #0d0d0d; --rule: #d8d8d8; --dim: #6b6b6b; --faint: #9c9c9c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #0e0e0e; --ink: #ededed; --rule: #333; --dim: #8d8d8d; --faint: #5c5c5c; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font: 13px/1.6 ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    display: grid; grid-template-rows: auto 1fr; height: 100vh;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 14px; border-bottom: 1px solid var(--ink);
+    font-size: 10px; letter-spacing: .16em; text-transform: uppercase;
+  }
+  header b { letter-spacing: .16em; }
+  header .grow { flex: 1; }
+  header a { color: var(--dim); text-decoration: none; border-bottom: 1px solid var(--rule); }
+  header a:hover { color: var(--ink); }
+  main { display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
+  .col { min-height: 0; display: flex; flex-direction: column; }
+  .col + .col { border-left: 1px solid var(--rule); }
+  .h {
+    padding: 6px 12px; border-bottom: 1px solid var(--rule);
+    font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+    display: flex; gap: 8px; align-items: center;
+  }
+  .h .grow { flex: 1; }
+  .list { overflow: auto; flex: 1; }
+  .item {
+    display: flex; gap: 8px; align-items: baseline; width: 100%;
+    padding: 5px 12px; border: 0; border-bottom: 1px solid transparent;
+    background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .item .n { color: var(--faint); width: 20px; flex: none; }
+  .item .nm { white-space: nowrap; }
+  .item .ht { color: var(--dim); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .o { color: var(--faint); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+  .item.on { background: var(--ink); color: var(--paper); }
+  .item.on .n, .item.on .ht, .item.on .o { color: var(--paper); opacity: .6; }
+  .item:hover:not(.on) { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .pane { overflow: auto; padding: 12px; display: grid; gap: 10px; align-content: start; }
+  label { display: grid; gap: 3px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  input, textarea {
+    width: 100%; background: transparent; color: var(--ink); font: inherit;
+    border: 1px solid var(--rule); padding: 6px 8px; outline: 0;
+  }
+  input:focus, textarea:focus { border-color: var(--ink); }
+  textarea { min-height: 200px; resize: vertical; line-height: 1.6; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .grow { flex: 1; }
+  button {
+    font: inherit; background: transparent; color: var(--ink);
+    border: 1px solid var(--ink); padding: 5px 12px; cursor: pointer;
+  }
+  button:hover { background: var(--ink); color: var(--paper); }
+  button.ghost { border-color: var(--rule); color: var(--dim); }
+  button.ghost:hover { background: var(--rule); color: var(--ink); }
+  button:disabled { opacity: .4; cursor: default; }
+  .ops { display: flex; gap: 10px; flex-wrap: wrap; }
+  .ops label { display: flex; align-items: center; gap: 5px; text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--ink); }
+  .ops input { width: auto; }
+  .note { color: var(--dim); font-size: 11px; }
+  .note.bad { color: #b3261e; }
+  @media (prefers-color-scheme: dark) { .note.bad { color: #ff8a80; } }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .prev { white-space: pre-wrap; border: 1px dashed var(--rule); padding: 8px; color: var(--dim); min-height: 60px; }
+</style>
+</head>
+<body>
+<header>
+  <b>AI CATCHER</b><span>/ скиллы</span>
+  <span class="grow"></span>
+  <a href="options.html">настройки</a>
+</header>
+
+<main>
+  <div class="col">
+    <div class="h"><span>список</span><span class="grow"></span><span id="count">0</span></div>
+    <div class="list" id="list"></div>
+  </div>
+
+  <div class="col">
+    <div class="h">
+      <span id="mode">новый скилл</span>
+      <span class="grow"></span>
+      <button class="ghost" id="newBtn" style="padding:2px 8px">сбросить</button>
+    </div>
+
+    <div class="pane">
+      <div class="split">
+        <label>Название<input id="name" placeholder="Перевести"></label>
+        <label>Подсказка<input id="hint" placeholder="на английский, без вступлений"></label>
+      </div>
+
+      <label>Запрос к модели — обязательно {{text}}<textarea id="template" placeholder="Переведи на {{lang}}:
+
+{{text}}"></textarea></label>
+
+      <div>
+        <label style="margin-bottom:4px">Постобработка ответа</label>
+        <div class="ops" id="ops"></div>
+      </div>
+
+      <div class="split">
+        <div>
+          <label>Предпросмотр запроса</label>
+          <div class="prev" id="prev"></div>
+        </div>
+        <div>
+          <label>Ответ после обработки</label>
+          <div class="prev" id="prevOut"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <button id="save">сохранить</button>
+        <button class="ghost" id="del">удалить</button>
+        <span class="grow"></span>
+        <span class="note" id="note"></span>
+      </div>
+
+      <div class="split" style="margin-top:6px">
+        <div>
+          <label>Экспорт своих скиллов</label>
+          <textarea id="io" style="min-height:110px" spellcheck="false"></textarea>
+          <div class="row" style="margin-top:6px">
+            <button class="ghost" id="exp">выгрузить</button>
+            <button class="ghost" id="imp">загрузить</button>
+          </div>
+        </div>
+        <div>
+          <label>Создать скилл по описанию</label>
+          <textarea id="desc" style="min-height:72px" placeholder="скилл, который находит в тексте все числа и проверяет арифметику"></textarea>
+          <div class="row" style="margin-top:6px">
+            <button id="gen">собрать моделью</button>
+            <span class="note" id="genNote"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="skills.js"></script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+{
+  "manifest_version": 3,
+  "name": "AI Catcher — выделил и спросил",
+  "version": "3.0.0",
+  "description": "Скиллы поверх подписки: выделил текст, выбрал скилл — ответ пришёл из уже открытого чата, без API. Новые скиллы пишет сама модель.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting",
+    "contextMenus",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "action": {
+    "default_title": "AI Catcher — открыть панель"
+  },
+  "commands": {
+    "ask-selection": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Спросить ИИ про выделенный текст"
+    },
+    "open-palette": {
+      "suggested_key": {
+        "default": "Alt+Shift+K"
+      },
+      "description": "Открыть палитру скиллов"
+    }
+  },
+  "options_page": "options.html",
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "exclude_matches": [
+        "https://syntx.ai/*",
+        "https://*.syntx.ai/*"
+      ],
+      "js": [
+        "content/echo.js",
+        "content/selection.js",
+        "content/palette.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true
+    },
+    {
+      "matches": [
+        "https://syntx.ai/*",
+        "https://*.syntx.ai/*"
+      ],
+      "js": [
+        "content/echo.js",
+        "content/bridge.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ],
+  "icons": {},
+  "version_name": "3.0.0 — скиллы и палитра"
+}

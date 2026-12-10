@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>AI Catcher</title>
+<style>
+  :root {
+    --bg: #0b0b0b;
+    --panel: #121212;
+    --line: #262626;
+    --line-soft: #1c1c1c;
+    --txt: #f2f2f2;
+    --dim: #8a8a8a;
+    --faint: #5e5e5e;
+    --btn: #f2f2f2;
+    --btn-txt: #0b0b0b;
+    --hover: #1e1e1e;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #ffffff;
+      --panel: #f7f7f7;
+      --line: #d8d8d8;
+      --line-soft: #e8e8e8;
+      --txt: #101010;
+      --dim: #6b6b6b;
+      --faint: #9a9a9a;
+      --btn: #101010;
+      --btn-txt: #ffffff;
+      --hover: #ededed;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--txt);
+    min-height: 100vh;
+    font: 13px/1.6 -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- шапка ---------- */
+  header {
+    display: flex; align-items: center; gap: 6px;
+    padding: 9px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .logo {
+    flex: 1; font-weight: 700; font-size: 11.5px; letter-spacing: 1.6px;
+    text-transform: uppercase; color: var(--txt);
+  }
+  header button {
+    border: 1px solid var(--line); background: transparent; color: var(--txt);
+    height: 26px; min-width: 26px; padding: 0 8px; border-radius: 6px;
+    cursor: pointer; font-size: 12px; line-height: 1; transition: background .15s, color .15s;
+  }
+  header button:hover { background: var(--hover); }
+  header button.primary { background: var(--btn); color: var(--btn-txt); border-color: var(--btn); font-weight: 600; }
+  header button.primary:hover { opacity: .82; }
+
+  /* ---------- строка состояния запроса ---------- */
+  .status {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 12px;
+    font-size: 10.5px; letter-spacing: .8px; text-transform: uppercase;
+    color: var(--faint);
+    background: var(--bg);
+    border-bottom: 1px solid transparent;
+    max-height: 40px;
+    overflow: hidden;
+    transition: opacity .5s ease, max-height .4s ease, padding .4s ease, border-color .4s ease;
+  }
+  .status.gone {
+    opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0;
+    border-bottom-color: transparent; pointer-events: none;
+  }
+  .status .spark {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--faint); flex: none;
+    transition: background .3s;
+  }
+  .status.work { color: var(--txt); border-bottom-color: var(--line); }
+  .status.work .spark { background: var(--txt); animation: pulse 1.05s ease-in-out infinite; }
+  .status.err { color: var(--txt); border-bottom-color: var(--line); }
+  .status.err .spark { background: var(--txt); }
+  @keyframes pulse {
+    0%, 100% { transform: scale(.55); opacity: .35; }
+    50%      { transform: scale(1);    opacity: 1; }
+  }
+  .status .t { flex: 1; }
+  .status .timer { font-variant-numeric: tabular-nums; color: var(--faint); }
+
+  /* тонкая полоса активности под строкой состояния */
+  .progress { position: relative; height: 1px; background: var(--line-soft); overflow: hidden; display: none; }
+  body.working .progress { display: block; }
+  .progress i {
+    position: absolute; top: 0; bottom: 0; left: -35%; width: 35%;
+    background: var(--txt); opacity: .85;
+    animation: slide 1.15s linear infinite;
+  }
+  @keyframes slide { from { left: -35%; } to { left: 100%; } }
+
+  /* ---------- ввод ---------- */
+  .ask {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    max-height: 50vh;
+    overflow: hidden;
+    transition: opacity .3s ease, max-height .3s ease, padding .3s ease;
+  }
+  .ask.gone { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; border-bottom-color: transparent; }
+  textarea {
+    width: 100%; min-height: 72px; max-height: 34vh; resize: vertical;
+    background: var(--bg); color: var(--txt);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 10px; font: 12.5px/1.55 inherit; outline: none;
+  }
+  textarea::placeholder { color: var(--faint); }
+  textarea:focus { border-color: var(--txt); }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .row button {
+    flex: 1; border: 1px solid var(--line); background: transparent; color: var(--txt);
+    padding: 8px 10px; border-radius: 8px; cursor: pointer;
+    font: 600 12px inherit; transition: background .15s;
+  }
+  .row button:hover { background: var(--hover); }
+  .row button#send { background: var(--btn); color: var(--btn-txt); border-color: var(--btn); }
+  .row button#send:hover { opacity: .82; }
+  .row button.ghost { font-weight: 500; color: var(--dim); }
+
+  /* ---------- ответ ---------- */
+  .out {
+    flex: 1; padding: 14px 12px 22px; overflow: auto;
+    scrollbar-width: thin;
+  }
+  .answer {
+    white-space: pre-wrap; word-break: break-word;
+    font-size: 13.5px; line-height: 1.65; color: var(--txt);
+  }
+  .answer.empty { color: var(--faint); font-size: 12.5px; }
+  .answer.waiting::after {
+    content: "\258D"; color: var(--txt); opacity: .55;
+    animation: blink 1s steps(2) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .answer.err { color: var(--txt); border-left: 2px solid var(--txt); padding-left: 10px; }
+  .answer.err::before {
+    content: "ошибка"; display: block; font-size: 10px; letter-spacing: .8px;
+    text-transform: uppercase; color: var(--faint); margin-bottom: 4px;
+  }
+  pre.diag {
+    white-space: pre-wrap; font-size: 11px; line-height: 1.5;
+    color: var(--dim); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px; margin-top: 14px;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <span class="logo">AI Catcher</span>
+    <button id="compose" class="primary" title="Написать запрос">+</button>
+    <button id="copy" title="Скопировать ответ">⧉</button>
+    <button id="diag" title="Диагностика">◔</button>
+    <button id="openChat" title="Открыть вкладку с чатом">↗</button>
+    <button id="settings" title="Настройки">⚙</button>
+  </header>
+
+  <div class="status gone" id="status" aria-live="polite">
+    <i class="spark"></i>
+    <span class="t" id="statusText"></span>
+    <span class="timer" id="statusTime"></span>
+  </div>
+  <div class="progress"><i></i></div>
+
+  <div class="ask" id="askWrap">
+    <textarea id="input" placeholder="Вопрос — или выдели текст на странице и нажми Alt+Shift+S"></textarea>
+    <div class="row">
+      <button id="send">Спросить</button>
+      <button class="ghost" id="clear">Очистить</button>
+    </div>
+  </div>
+
+  <div class="out">
+    <div class="answer empty" id="answer">Пока пусто.</div>
+    <pre class="diag" id="diagOut" hidden></pre>
+  </div>
+
+  <script src="content/echo.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>
